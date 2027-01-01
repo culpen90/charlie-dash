@@ -44,8 +44,55 @@ jobs:
       - name: Unit tests
         run: ./gradlew test --stacktrace
 
+      - name: Prepare release signing key
+        env:
+          CHARLIE_DASH_KEYSTORE_BASE64: ${{ secrets.CHARLIE_DASH_KEYSTORE_BASE64 }}
+          CHARLIE_DASH_STORE_PASSWORD: ${{ secrets.CHARLIE_DASH_STORE_PASSWORD }}
+          CHARLIE_DASH_KEY_ALIAS: ${{ secrets.CHARLIE_DASH_KEY_ALIAS }}
+          CHARLIE_DASH_KEY_PASSWORD: ${{ secrets.CHARLIE_DASH_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in CHARLIE_DASH_KEYSTORE_BASE64 CHARLIE_DASH_STORE_PASSWORD CHARLIE_DASH_KEY_ALIAS CHARLIE_DASH_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Missing required release signing secret: $name"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Release builds must use the permanent Charlie Dash signing key. Refusing to fall back to a debug key."
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/charlie-dash-release.jks"
+          printf '%s' "$CHARLIE_DASH_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          if [ ! -s "$KEYSTORE_PATH" ]; then
+            echo "Decoded release keystore is empty."
+            exit 1
+          fi
+          {
+            echo "CHARLIE_DASH_KEYSTORE=$KEYSTORE_PATH"
+            echo "CHARLIE_DASH_STORE_PASSWORD=$CHARLIE_DASH_STORE_PASSWORD"
+            echo "CHARLIE_DASH_KEY_ALIAS=$CHARLIE_DASH_KEY_ALIAS"
+            echo "CHARLIE_DASH_KEY_PASSWORD=$CHARLIE_DASH_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Build sideload APK
         run: ./gradlew assembleRelease assembleDebug --stacktrace
+
+      - name: Verify release signature
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner | tail -1)"
+          CERTS="$("$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk)"
+          echo "$CERTS"
+          if echo "$CERTS" | grep -q "CN=Android Debug"; then
+            echo "Release APK is signed with a debug certificate."
+            exit 1
+          fi
+          if ! echo "$CERTS" | grep -q "CN=Charlie Dash"; then
+            echo "Release APK is not signed with the permanent Charlie Dash key."
+            exit 1
+          fi
 
       - name: Name release APK
         run: |
