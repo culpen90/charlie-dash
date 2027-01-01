@@ -1,0 +1,52 @@
+# Charlie Dash
+
+A native Android endless runner starring Charlie, a fluffy ginger Nova Scotia Duck Tolling Retriever with a dramatic personality. Charlie auto-runs through the neighborhood. Jump the hydrants and fences, slide under branches and clotheslines, and keep a combo going as the street gets faster and more crowded.
+
+## Screenshots
+
+| Start | Gameplay | Game over |
+| --- | --- | --- |
+| ![Charlie Dash start screen](screenshots/start.png) | ![Charlie Dash gameplay](screenshots/gameplay.png) | ![Charlie Dash game over](screenshots/gameover.png) |
+
+## Controls
+
+This is a touch-only phone game.
+
+- Jump: tap, or swipe up
+- Slide: swipe down
+- Start: tap
+- Restart after a crash: tap the Restart button
+- Resume from pause: tap
+
+The game pauses when the app goes to the background. High score is saved on the device and survives app restarts.
+
+## Install the APK
+
+Download `CharlieDash-v1.0.0.apk` from the [v1.0.0 release](https://github.com/culpen90/charlie-dash/releases/tag/v1.0.0).
+
+1. Copy the APK to a Samsung Galaxy S25 Ultra (or another Android 8.0+ phone).
+2. On the phone, allow installs from the file manager or browser you use to open the APK.
+3. Open the APK and install **Charlie Dash**.
+4. Launch the app in portrait.
+
+USB install from a computer with Android platform tools:
+
+```bash
+adb install -r CharlieDash-v1.0.0.apk
+```
+
+## Build from source
+
+Needs JDK 17+ and an Android SDK with platform 35.
+
+```bash
+./gradlew test assembleDebug
+```
+
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+```bash
+./gradlew assembleRelease
+```
+
+The release APK is signed with the local debug key so it can be sideloaded. It is written to `app/build/outputs/apk/release/app-release.apk`.
