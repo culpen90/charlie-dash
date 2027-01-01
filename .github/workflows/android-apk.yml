@@ -69,16 +69,3 @@ jobs:
         with:
           files: CharlieDash-${{ github.ref_name }}.apk
           fail_on_unmatched_files: true
-          name: Charlie Dash ${{ github.ref_name }}
-          body: |
-            Charlie Dash is a touch-only Android endless runner starring Charlie, a fluffy ginger dog.
-
-            Controls
-            - Jump: tap or swipe up
-            - Slide: swipe down
-            - Restart: tap Restart
-
-            Install
-            1. Download CharlieDash-${{ github.ref_name }}.apk
-            2. On the phone, allow installs from the app you use to open the file
-            3. Open the APK, install Charlie Dash, and launch it in portrait
