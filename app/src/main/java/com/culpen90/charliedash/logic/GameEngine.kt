@@ -14,6 +14,7 @@ data class LiveObstacle(
     val kind: ObstacleKind,
     var x: Float,
     var cleared: Boolean = false,
+    var perched: Boolean = false,
 )
 
 data class Particle(
@@ -94,6 +95,9 @@ class GameEngine(
     private var distanceScoreAcc = 0f
     private var spawnTravel = 0f
     private var nextGap = ObstacleSpawner.FIRST_SPAWN_DELAY_DISTANCE
+    private var supportId: Int? = null
+    private var dropOffId: Int? = null
+    private var prevFeetY = World.GROUND_Y
     private var pausedFrom: ScreenState = ScreenState.PLAYING
     private val obstacles = mutableListOf<LiveObstacle>()
     private val particles = mutableListOf<Particle>()
@@ -126,6 +130,9 @@ class GameEngine(
         distanceScoreAcc = 0f
         spawnTravel = 0f
         nextGap = ObstacleSpawner.FIRST_SPAWN_DELAY_DISTANCE
+        supportId = null
+        dropOffId = null
+        prevFeetY = World.GROUND_Y
         obstacles.clear()
         particles.clear()
         comboTracker.reset()
@@ -157,6 +164,8 @@ class GameEngine(
                     sliding = false
                     slideTimer = 0f
                     grounded = false
+                    supportId = null
+                    dropOffId = null
                     velocityY = World.JUMP_VELOCITY
                     squash = -0.55f
                 }
@@ -260,9 +269,9 @@ class GameEngine(
             distanceScoreAcc -= gained
         }
 
-        updatePlayer(dt)
         moveObstacles(travel)
         maybeSpawn()
+        updatePlayer(dt)
         resolveClearsAndHits()
         comboTracker.update(dt)
     }
@@ -276,17 +285,80 @@ class GameEngine(
             }
         }
 
-        if (!grounded) {
-            velocityY += World.GRAVITY * dt
-            feetY += velocityY * dt
-            if (feetY >= World.GROUND_Y) {
-                feetY = World.GROUND_Y
-                velocityY = 0f
-                grounded = true
-                squash = 0.72f
-                burstDust()
+        prevFeetY = feetY
+        val support = currentSupport()
+        if (support != null) {
+            feetY = World.obstacleTop(support.kind, support.x)
+            velocityY = 0f
+            grounded = true
+            return
+        }
+        if (supportId != null) {
+            dropOffId = supportId
+            supportId = null
+            grounded = false
+        }
+
+        if (grounded) {
+            feetY = World.GROUND_Y
+            velocityY = 0f
+            return
+        }
+
+        velocityY += World.GRAVITY * dt
+        feetY += velocityY * dt
+        tryLandOnObstacle()
+        if (!grounded && feetY >= World.GROUND_Y) {
+            feetY = World.GROUND_Y
+            velocityY = 0f
+            grounded = true
+            supportId = null
+            dropOffId = null
+            squash = 0.72f
+            burstDust()
+        }
+    }
+
+    private fun currentSupport(): LiveObstacle? {
+        val id = supportId ?: return null
+        val obstacle = obstacles.firstOrNull { it.id == id } ?: return null
+        if (!obstacle.kind.standable) return null
+        return if (World.feetOverlap(obstacle.x, obstacle.kind.width)) obstacle else null
+    }
+
+    private fun tryLandOnObstacle() {
+        if (velocityY < 0f) return
+        var chosen: LiveObstacle? = null
+        var chosenTop = Float.POSITIVE_INFINITY
+        for (obstacle in obstacles) {
+            if (!obstacle.kind.standable) continue
+            if (!World.feetOverlap(obstacle.x, obstacle.kind.width)) continue
+            val top = World.obstacleTop(obstacle.kind, obstacle.x)
+            val crossed = prevFeetY <= top + 10f && feetY >= top - 2f
+            if (crossed && top < chosenTop) {
+                chosen = obstacle
+                chosenTop = top
             }
         }
+        val landed = chosen ?: return
+        feetY = chosenTop
+        velocityY = 0f
+        grounded = true
+        sliding = false
+        slideTimer = 0f
+        supportId = landed.id
+        dropOffId = null
+        squash = 0.72f
+        burstDust()
+        awardPerch(landed)
+    }
+
+    private fun awardPerch(obstacle: LiveObstacle) {
+        if (obstacle.perched) return
+        obstacle.perched = true
+        obstacle.cleared = true
+        comboTracker.onCleanClear()
+        score += 30 * comboTracker.multiplier
     }
 
     private fun moveObstacles(travel: Float) {
@@ -306,14 +378,14 @@ class GameEngine(
         val kind = spawner.nextKind(elapsed)
         val spawned = spawner.spawn(kind, World.SPAWN_X)
         obstacles.add(LiveObstacle(spawned.id, spawned.kind, spawned.x))
-        nextGap = spawner.nextGap(elapsed, SpeedRamp.speedAt(elapsed))
+        nextGap = spawner.gapAfter(kind, elapsed, SpeedRamp.speedAt(elapsed))
     }
 
     private fun resolveClearsAndHits() {
         val player = World.playerRect(feetY, sliding)
         for (obstacle in obstacles) {
             val box = World.obstacleRect(obstacle.kind, obstacle.x)
-            if (player.intersects(box)) {
+            if (player.intersects(box) && !isSafePerch(obstacle) && !isDroppingOff(obstacle)) {
                 onCollision(obstacle)
                 return
             }
@@ -323,6 +395,18 @@ class GameEngine(
                 score += 20 * comboTracker.multiplier
             }
         }
+    }
+
+    private fun isSafePerch(obstacle: LiveObstacle): Boolean {
+        if (!obstacle.kind.standable) return false
+        if (supportId == obstacle.id) return true
+        val top = World.obstacleTop(obstacle.kind, obstacle.x)
+        return grounded && feetY <= top + 3f && World.feetOverlap(obstacle.x, obstacle.kind.width)
+    }
+
+    private fun isDroppingOff(obstacle: LiveObstacle): Boolean {
+        // Leaving a perch from the top is safe while Charlie is still falling past that obstacle.
+        return dropOffId == obstacle.id && !grounded && obstacle.kind.standable
     }
 
     private fun onCollision(obstacle: LiveObstacle) {
@@ -346,7 +430,7 @@ class GameEngine(
             particles.add(
                 Particle(
                     x = World.PLAYER_X + 30f + random.nextFloat() * 24f,
-                    y = World.GROUND_Y - 4f,
+                    y = feetY - 4f,
                     vx = -80f - random.nextFloat() * 90f,
                     vy = -40f - random.nextFloat() * 70f,
                     life = 0.28f + random.nextFloat() * 0.16f,
@@ -360,7 +444,11 @@ class GameEngine(
 
     private fun burstHit(obstacle: LiveObstacle) {
         val cx = obstacle.x + obstacle.kind.width / 2f
-        val cy = if (obstacle.kind.mustJump) World.GROUND_Y - 40f else World.GROUND_Y - 120f
+        val cy = if (obstacle.kind.mustJump) {
+            World.obstacleTop(obstacle.kind, obstacle.x) + 24f
+        } else {
+            World.GROUND_Y - 120f
+        }
         repeat(22) {
             val angle = random.nextFloat() * (Math.PI * 2.0).toFloat()
             val mag = 140f + random.nextFloat() * 280f

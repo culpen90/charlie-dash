@@ -160,6 +160,9 @@ class GameRenderer {
         when (kind) {
             ObstacleKind.HYDRANT -> drawHydrant(canvas, x)
             ObstacleKind.FENCE -> drawFence(canvas, x)
+            ObstacleKind.CRATE -> drawCrate(canvas, x, ObstacleKind.CRATE)
+            ObstacleKind.STACK -> drawStack(canvas, x)
+            ObstacleKind.PLATFORM -> drawPlatform(canvas, x)
             ObstacleKind.BRANCH -> drawBranch(canvas, x)
             ObstacleKind.CLOTHESLINE -> drawClothesline(canvas, x)
         }
@@ -171,9 +174,9 @@ class GameRenderer {
         rect.set(box.left + 10f, box.top + 18f, box.right - 10f, box.bottom)
         canvas.drawRoundRect(rect, 12f, 12f, fill)
         fill.color = 0xFFB42323.toInt()
-        canvas.drawRoundRect(box.left + 4f, box.top + 8f, box.right - 4f, box.top + 28f, 10f, 10f, fill)
+        canvas.drawRoundRect(box.left + 4f, box.top, box.right - 4f, box.top + 22f, 10f, 10f, fill)
         fill.color = 0xFFE8C14A.toInt()
-        canvas.drawCircle((box.left + box.right) / 2f, box.top + 8f, 10f, fill)
+        canvas.drawCircle((box.left + box.right) / 2f, box.top + 2f, 10f, fill)
         fill.color = 0xFFD33232.toInt()
         canvas.drawRoundRect(box.left - 8f, box.top + 42f, box.left + 14f, box.top + 62f, 8f, 8f, fill)
         canvas.drawRoundRect(box.right - 14f, box.top + 42f, box.right + 8f, box.top + 62f, 8f, 8f, fill)
@@ -198,6 +201,54 @@ class GameRenderer {
             path.close()
             canvas.drawPath(path, fill)
             px += 26f
+        }
+    }
+
+    private fun drawCrate(canvas: Canvas, x: Float, kind: ObstacleKind) {
+        val box = WorldBox.jump(x, kind)
+        fill.color = 0xFFC48A45.toInt()
+        canvas.drawRoundRect(box.left, box.top, box.right, box.bottom, 8f, 8f, fill)
+        fill.color = 0xFFA56C32.toInt()
+        canvas.drawRect(box.left, box.top, box.right, box.top + 10f, fill)
+        stroke.color = 0xFF7A4E22.toInt()
+        stroke.strokeWidth = 4f
+        canvas.drawLine(box.left + 8f, box.top + 22f, box.right - 8f, box.bottom - 12f, stroke)
+        canvas.drawLine(box.right - 8f, box.top + 22f, box.left + 8f, box.bottom - 12f, stroke)
+        stroke.color = 0xFF8A5A28.toInt()
+        stroke.strokeWidth = 3f
+        canvas.drawRect(box.left + 6f, box.top + 16f, box.right - 6f, box.bottom - 8f, stroke)
+    }
+
+    private fun drawStack(canvas: Canvas, x: Float) {
+        val box = WorldBox.jump(x, ObstacleKind.STACK)
+        val mid = box.top + (box.bottom - box.top) * 0.52f
+        fill.color = 0xFFB57A3C.toInt()
+        canvas.drawRoundRect(box.left + 6f, mid, box.right - 4f, box.bottom, 8f, 8f, fill)
+        fill.color = 0xFFC9924C.toInt()
+        canvas.drawRoundRect(box.left, box.top, box.right - 8f, mid + 8f, 8f, 8f, fill)
+        fill.color = 0xFFA56C32.toInt()
+        canvas.drawRect(box.left, box.top, box.right - 8f, box.top + 10f, fill)
+        stroke.color = 0xFF7A4E22.toInt()
+        stroke.strokeWidth = 3.5f
+        canvas.drawLine(box.left + 10f, box.top + 20f, box.right - 20f, mid - 4f, stroke)
+        canvas.drawLine(box.left + 16f, mid + 16f, box.right - 14f, box.bottom - 12f, stroke)
+    }
+
+    private fun drawPlatform(canvas: Canvas, x: Float) {
+        val box = WorldBox.jump(x, ObstacleKind.PLATFORM)
+        fill.color = 0xFF8A5A32.toInt()
+        canvas.drawRect(box.left + 16f, box.top + 18f, box.left + 30f, box.bottom, fill)
+        canvas.drawRect(box.right - 30f, box.top + 18f, box.right - 16f, box.bottom, fill)
+        fill.color = 0xFFD2A15A.toInt()
+        canvas.drawRoundRect(box.left, box.top, box.right, box.top + 22f, 8f, 8f, fill)
+        fill.color = 0xFFB98445.toInt()
+        canvas.drawRect(box.left + 8f, box.top + 22f, box.right - 8f, box.top + 34f, fill)
+        stroke.color = 0xFF7A4E22.toInt()
+        stroke.strokeWidth = 3f
+        var plank = box.left + 28f
+        while (plank < box.right - 16f) {
+            canvas.drawLine(plank, box.top + 4f, plank, box.top + 18f, stroke)
+            plank += 28f
         }
     }
 
@@ -419,8 +470,9 @@ class GameRenderer {
         text.textSize = 44f
         canvas.drawText("BEST  ${snap.best}", World.WIDTH / 2f, 590f, text)
         text.textSize = 36f
-        canvas.drawText("Tap or swipe up to jump", World.WIDTH / 2f, 1680f, text)
-        canvas.drawText("Swipe down to slide", World.WIDTH / 2f, 1736f, text)
+        canvas.drawText("Tap or swipe up to jump", World.WIDTH / 2f, 1648f, text)
+        canvas.drawText("Land on crates and fences, then jump again", World.WIDTH / 2f, 1700f, text)
+        canvas.drawText("Swipe down to slide", World.WIDTH / 2f, 1752f, text)
         text.textSize = 48f
         canvas.drawText("TAP TO DASH", World.WIDTH / 2f, 1840f, text)
     }

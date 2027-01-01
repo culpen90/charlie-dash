@@ -1,18 +1,18 @@
 # Charlie Dash
 
-A native Android endless runner starring Charlie, a fluffy ginger Nova Scotia Duck Tolling Retriever with a dramatic personality. Charlie auto-runs through the neighborhood. Jump the hydrants and fences, slide under branches and clotheslines, and keep a combo going as the street gets faster and more crowded.
+A native Android endless runner starring Charlie, a fluffy ginger Nova Scotia Duck Tolling Retriever with a dramatic personality. Charlie auto-runs through the neighborhood. Jump the hydrants, fences, and crates, land on them and jump again, slide under branches and clotheslines, and keep a combo going as the street gets faster and more crowded. Falling onto a solid obstacle is a safe perch. Hitting its side is still a crash. Branches and clotheslines cannot be stood on.
 
 ## Screenshots
 
 | Start | Gameplay | Game over |
 | --- | --- | --- |
-| ![Charlie Dash start screen](screenshots/start.png) | ![Charlie Dash gameplay](screenshots/gameplay.png) | ![Charlie Dash game over](screenshots/gameover.png) |
+| ![Charlie Dash start screen](screenshots/start.png) | ![Charlie standing on a crate](screenshots/gameplay.png) | ![Charlie Dash game over](screenshots/gameover.png) |
 
 ## Controls
 
 This is a touch-only phone game.
 
-- Jump: tap, or swipe up
+- Jump: tap, or swipe up. Jump again after landing on a hydrant, fence, crate, stacked boxes, or raised platform
 - Slide: swipe down
 - Start: tap
 - Restart after a crash: tap the Restart button
@@ -22,7 +22,7 @@ The game pauses when the app goes to the background. High score is saved on the 
 
 ## Install the APK
 
-Download `CharlieDash-v1.0.0.apk` from the [v1.0.0 release](https://github.com/culpen90/charlie-dash/releases/tag/v1.0.0).
+Download `CharlieDash-v1.1.0.apk` from the [v1.1.0 release](https://github.com/culpen90/charlie-dash/releases/tag/v1.1.0).
 
 1. Copy the APK to a Samsung Galaxy S25 Ultra (or another Android 8.0+ phone).
 2. On the phone, allow installs from the file manager or browser you use to open the APK.
@@ -32,7 +32,7 @@ Download `CharlieDash-v1.0.0.apk` from the [v1.0.0 release](https://github.com/c
 USB install from a computer with Android platform tools:
 
 ```bash
-adb install -r CharlieDash-v1.0.0.apk
+adb install -r CharlieDash-v1.1.0.apk
 ```
 
 ## Build from source

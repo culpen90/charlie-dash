@@ -38,6 +38,18 @@ class ObstacleSpawnerTest {
     }
 
     @Test
+    fun standableObstaclesLeaveRoomToDropBeforeTheNextHazard() {
+        val spawner = ObstacleSpawner(Random(4))
+        val fast = SpeedRamp.MAX
+        val plain = spawner.plannedGap(70f, fast)
+        repeat(20) {
+            val gap = spawner.gapAfter(ObstacleKind.PLATFORM, 70f, fast)
+            assertTrue("platform gap $gap should exceed a plain gap $plain", gap > plain)
+            assertTrue(gap + 0.01f >= fast * ObstacleSpawner.MIN_REACTION_SECONDS)
+        }
+    }
+
+    @Test
     fun reactionFloorKeepsGapsFairAtHighSpeed() {
         val spawner = ObstacleSpawner(Random(3))
         val fast = SpeedRamp.MAX

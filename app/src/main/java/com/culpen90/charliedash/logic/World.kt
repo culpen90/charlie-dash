@@ -34,4 +34,12 @@ object World {
             RectF(x, bottom - kind.height, x + kind.width, bottom)
         }
     }
+
+    fun obstacleTop(kind: ObstacleKind, x: Float): Float = obstacleRect(kind, x).top
+
+    fun feetOverlap(obstacleX: Float, width: Float): Boolean {
+        val footLeft = PLAYER_X + 12f
+        val footRight = PLAYER_X + 76f
+        return footRight > obstacleX + 6f && footLeft < obstacleX + width - 6f
+    }
 }

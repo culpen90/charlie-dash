@@ -47,12 +47,29 @@ class ObstacleSpawner(
 
     fun nextKind(elapsedSeconds: Float): ObstacleKind {
         val d = difficulty(elapsedSeconds)
-        val slideChance = 0.30f + 0.22f * d
-        return if (random.nextFloat() < slideChance) {
-            if (random.nextBoolean()) ObstacleKind.BRANCH else ObstacleKind.CLOTHESLINE
-        } else {
-            if (random.nextBoolean()) ObstacleKind.HYDRANT else ObstacleKind.FENCE
+        val slideChance = 0.28f + 0.18f * d
+        if (random.nextFloat() < slideChance) {
+            return if (random.nextBoolean()) ObstacleKind.BRANCH else ObstacleKind.CLOTHESLINE
         }
+        val roll = random.nextFloat()
+        // Raised stacks and decks stay occasional so perching is useful without crowding the run.
+        return when {
+            roll < 0.30f -> ObstacleKind.HYDRANT
+            roll < 0.58f -> ObstacleKind.FENCE
+            roll < 0.84f -> ObstacleKind.CRATE
+            roll < 0.93f -> ObstacleKind.STACK
+            else -> ObstacleKind.PLATFORM
+        }
+    }
+
+    fun gapAfter(kind: ObstacleKind, elapsedSeconds: Float, speed: Float): Float {
+        val gap = nextGap(elapsedSeconds, speed)
+        if (!kind.standable) return gap
+        // Leave room to ride the obstacle, drop back to the sidewalk, and react to the next hazard.
+        val spd = speed.coerceAtLeast(SpeedRamp.BASE)
+        val fallSeconds = kotlin.math.sqrt((2f * kind.height) / World.GRAVITY)
+        val settle = kind.width + 90f + spd * (fallSeconds + MIN_REACTION_SECONDS)
+        return max(gap, settle)
     }
 
     fun spawn(kind: ObstacleKind, x: Float): SpawnedObstacle {
